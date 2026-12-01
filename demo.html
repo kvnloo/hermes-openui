@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hermes OpenUI local prototype</title>
+<style>body{font:15px/1.5 system-ui;margin:24px auto;padding:0 16px;max-width:680px;background:#fcfcfc;color:#18181b}h1{font-size:19px}#setup{margin-bottom:16px}small{color:#575761}</style>
+<h1>Launch update</h1>
+<p id="setup">Choose a short or detailed update, or add a note for the agent.</p>
+<div id="card"></div>
+<script type="module">
+import { parseCard, renderCard } from './demo.js';
+window.openuiDemo = { parseCard, renderCard };
+window.messages = [];
+const program = await fetch('./fixture-directive.json').then(response => response.json());
+window.mountCard = (sessionId = 'launch-chat') => {
+  const node = renderCard({ attrs: { program }, sessionId }, (target, message) => {
+    if (target !== 'launch-chat') return false;
+    window.messages.push({ target, message }); return true;
+  });
+  document.querySelector('#card').replaceChildren(node);
+};
+window.mountCard();
+</script>
+</html>
