@@ -1,0 +1,8 @@
+name: hermes-openui
+version: 0.1.0
+kind: standalone
+requires_hermes: ">=0.23.5"
+license: GPL-3.0
+description: Render small OpenUI Lang reply cards in Hermes Desktop.
+provides_tools:
+  - openui_card
