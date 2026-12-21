@@ -49,9 +49,7 @@ export function renderCard({ attrs, sessionId, streaming }, submit) {
     .eu-card{width:100%;max-width:none;min-width:0}
     .eu-b p{margin-block:0 12px;overflow-wrap:anywhere}
     .eu-btn{min-height:44px}
-    .openui-form{display:grid;gap:8px;justify-items:start}
-    .openui-form label{display:grid;gap:4px;width:100%}
-    .openui-form input{width:100%;min-height:44px;padding:8px;font:inherit;border:1px solid var(--h-input);border-radius:var(--r)}
+    ::slotted(.openui-form){display:grid;gap:8px;justify-items:start;min-width:0}
     .feedback{margin:8px 0 0;color:var(--h-fg);font-size:13px}
     .feedback:empty{display:none}
   `;
@@ -66,7 +64,11 @@ export function renderCard({ attrs, sessionId, streaming }, submit) {
     try { sent = typeof sessionId === 'string' && !!sessionId.trim() && sessionId !== 'new' && submit(sessionId, `OpenUI card response: ${event}`) === true; }
     catch { sent = false; }
     feedback.textContent = sent ? 'Sent to this chat.' : 'Could not send. Open this chat and try again.';
-    if (sent) surface.querySelectorAll('button, input').forEach(el => {el.disabled = true;});
+    if (sent) {
+      for (const root of [surface, host]) {
+        root.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
+      }
+    }
   };
   const button = label => {
     const el = document.createElement('button'); el.type = 'button'; el.className = 'eu-btn'; el.textContent = label; return el;
@@ -80,7 +82,14 @@ export function renderCard({ attrs, sessionId, streaming }, submit) {
       const label = document.createElement('label'); label.textContent = control.label;
       const input = document.createElement('input'); input.required = true; input.maxLength = 256; label.append(input);
       const el = button(control.submit); el.type = 'submit'; el.classList.add('primary');
-      form.append(label, el); body.append(form);
+      // Desktop handles printable keys on window capture. An input inside a
+      // shadow root looks like a div there, so the composer steals the text.
+      // Slot the native form as a unit to preserve label, Enter and validation.
+      const slot = document.createElement('slot'); slot.name = 'note'; form.slot = slot.name;
+      label.style.cssText = 'display:grid;gap:4px;width:100%;min-width:0';
+      input.style.cssText = 'box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px;font:inherit;color:inherit;background:transparent;border:1px solid var(--h-input);border-radius:var(--r)';
+      el.style.cssText = 'min-height:44px;padding:7px 13px;border-radius:var(--r);background:var(--a,var(--h-primary));color:var(--a-ink,#fff);border:0;font-size:13px;font-weight:500;cursor:pointer';
+      form.append(label, el); host.append(form); body.append(slot);
       form.onsubmit = event => { event.preventDefault(); try { send('note', control.label, safe(input.value, 256)); } catch { feedback.textContent = 'Enter a short, single-line response.'; } };
     }
   }
