@@ -29,9 +29,19 @@ try {
     assert.deepEqual(await page.evaluate(() => messages), [{target: 'launch-chat', message: 'OpenUI card response: {"card":"Choose a launch update","kind":"choice","label":"Short update"}'}]);
     assert.ok(await button.isDisabled());
     await page.evaluate(() => mountCard());
-    await page.getByRole('textbox', {name: 'Note for the agent'}).fill('Include the rollout date.');
+    // The Desktop window capture listener must see an editable, not the shadow host.
+    await page.evaluate(() => {
+      window.addEventListener('keydown', e => {
+        if (e.key.length === 1 && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+      }, { capture: true });
+    });
+    const note = page.getByRole('textbox', {name: 'Note for the agent'});
+    await note.pressSequentially('Include the rollout date.');
+    assert.equal(await note.inputValue(), 'Include the rollout date.');
     await page.getByRole('button', {name: 'Send note'}).click();
     assert.deepEqual(await page.evaluate(() => messages[1]), {target: 'launch-chat', message: 'OpenUI card response: {"card":"Choose a launch update","kind":"note","label":"Note for the agent","value":"Include the rollout date."}'});
+    assert.ok(await note.isDisabled());
+    assert.ok(await button.isDisabled());
     await page.evaluate(() => mountCard('different-chat'));
     await button.click();
     assert.equal(await page.getByRole('status').textContent(), 'Could not send. Open this chat and try again.');
